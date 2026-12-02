@@ -1,9 +1,10 @@
-// Session Stats: your WvW kills, deaths, KDR and rank as "this session | lifetime".
+// Session Stats: the stats the player picked, each as "this session | lifetime".
 // The GW2 API gives the lifetime numbers once a minute; your kills and deaths in the fight feed
 // count on top of them straight away, until the API catches up.
 "use strict";
 
 const ss = window.sessionStats;
+const cat = window.sessionCatalog;
 const tally = window.sessionTally;
 const grid = document.getElementById("grid");
 const ago = document.getElementById("ago");
@@ -12,40 +13,51 @@ const API = "https://api.guildwars2.com/v2/";
 const POLL_MS = 60 * 1000;
 const SAVE_MS = 2000;
 
-const ICONS = {
-  kills: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M11.5 16.5l5-5M14 14l5 5M20 4L10 14M7.5 11.5l5 5M10 14l-5 5"/></svg>',
-  deaths: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 2.6 1.3 4.6 3 5.8V19a1 1 0 0 0 1 1h1v2h2v-2h2v2h2v-2h1a1 1 0 0 0 1-1v-3.2c1.7-1.2 3-3.2 3-5.8a8 8 0 0 0-8-8zM8.5 13a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>',
-  kdr: "K/D",
-  rank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path d="M8 10l4 3 4-3M8 14l4 3 4-3"/></svg>',
-};
-const NAMES = {kills: "Kills", deaths: "Deaths", kdr: "Kills per death", rank: "WvW rank"};
-
 let state = ss.empty();
 let startOver = true;
+let shown = cat.chosen({});   // the stats picked in the hub, in row order
+let rows = null;              // the cells drawn for `shown`: {key: {a, b}}
 let loaded = false, saveTimer = null;
 // The fight feed, folded twice: kills only count in WvW (like the game's), deaths anywhere.
 let wvw = tally.empty(), all = tally.empty();
 let seen = null;  // kills and deaths in the fight feed so far; null until the first update
 
-function whole(n) {
-  return n === null ? "–" : Math.round(n).toLocaleString("en-US");
+// Draws the rows for the stats picked; only when the pick changes, so the icons stay put.
+function build() {
+  rows = {};
+  grid.textContent = "";
+  for (const key of shown) {
+    const st = cat.BY_KEY[key];
+    const ic = document.createElement("div");
+    ic.className = "ic";
+    ic.title = st.name;
+    ic.innerHTML = st.icon;
+    const a = document.createElement("div");
+    a.className = "a";
+    a.title = st.name + " this session";
+    const sep = document.createElement("div");
+    sep.className = "sep";
+    sep.textContent = "|";
+    const b = document.createElement("div");
+    b.className = "b";
+    b.title = st.name + ", lifetime";
+    grid.append(ic, a, sep, b);
+    rows[key] = {a, b};
+  }
 }
 
-function two(n) {
-  return n === null ? "–" : n.toFixed(2);
+function put(el, text) {
+  if (el.textContent !== text) el.textContent = text;
 }
 
-function row(key, fmt, v) {
-  const name = NAMES[key];
-  return `<div class="ic" title="${name}">${ICONS[key]}</div>` +
-    `<div class="a" title="${name} this session">${fmt(v.session)}</div><div class="sep">|</div>` +
-    `<div class="b" title="${name}, lifetime">${fmt(v.lifetime)}</div>`;
-}
-
+// Updates the numbers in place.
 function render() {
+  if (!rows) build();
   const v = ss.view(state, Date.now());
-  grid.innerHTML = row("kills", whole, v.kills) + row("deaths", whole, v.deaths) +
-    row("kdr", two, v.kdr) + row("rank", whole, v.rank);
+  for (const key of shown) {
+    put(rows[key].a, cat.format(key, v[key].session));
+    put(rows[key].b, cat.format(key, v[key].lifetime));
+  }
   tick();
 }
 
@@ -75,7 +87,7 @@ function save(now) {
 
 async function getJson(path, token) {
   const r = await fetch(API + path + (path.includes("?") ? "&" : "?") + "access_token=" + token);
-  if (!r.ok) throw new Error(path + ": " + r.status);
+  if (!r.ok) throw Object.assign(new Error(path + ": " + r.status), {status: r.status});
   return r.json();
 }
 
@@ -89,20 +101,27 @@ async function poll() {
     return showNote("Couldn't get a GW2 API token.");
   }
   if (!t || !t.token) return showNote("Save a GW2 API key in the hub (Options → GW2 API key).");
-  const [account, achievements, characters] = await Promise.allSettled([
-    getJson("account", t.token),
-    getJson("account/achievements?ids=283", t.token),
-    getJson("characters?ids=all", t.token),
-  ]).then(rs => rs.map(r => r.status === "fulfilled" ? r.value : null));
-  // The achievements endpoint answers 404 when none of the ids has progress yet.
-  const life = ss.lifetime(account, achievements, characters);
-  if (life.kills === null && life.deaths === null && life.rank === null) {
+  if (!shown.length) return showNote("Every row is hidden: pick some with the cog on Session Stats in the hub.");
+  const reads = cat.reads(shown);
+  const names = Object.keys(reads);
+  const got = await Promise.allSettled(names.map(n => getJson(reads[n], t.token).catch(e => {
+    // The achievements endpoint answers 404 when none of the ids has progress yet.
+    if (n === "achievements" && e.status === 404) return [];
+    throw e;
+  })));
+  const replies = {};
+  names.forEach((n, i) => { replies[n] = got[i].status === "fulfilled" ? got[i].value : null; });
+  const life = cat.lifetime(replies, shown);
+  const keys = Object.keys(life);
+  if (keys.length && keys.every(k => life[k] === null)) {
     return showNote("The GW2 API didn't answer; trying again in a minute.");
   }
-  const missing = [];
-  if (life.rank === null) missing.push("account and progression");
-  if (life.deaths === null) missing.push("characters");
-  showNote(missing.length ? "Your API key needs the " + missing.join(" and ") + " permissions for every row." : "");
+  // The key's permissions that the picked stats need but the token doesn't have.
+  const have = Array.isArray(t.permissions) ? t.permissions : null;
+  const missing = cat.scopes(shown).filter(sc => have ? !have.includes(sc)
+    : cat.expand(shown).some(k => cat.BY_KEY[k].scope === sc && life[k] === null));
+  showNote(missing.length ? "Your API key needs the " + missing.join(", ") + " permission" +
+    (missing.length > 1 ? "s" : "") + " for every row." : "");
   state = ss.fromApi(state, life, Date.now(), {startOver});
   save(true);
   render();
@@ -127,6 +146,15 @@ function onFight(f) {
 
 axidps.on("settings", s => {
   startOver = s["start-over"] !== false;
+  const pick = cat.chosen(s);
+  if (pick.join() !== shown.join()) {
+    const added = pick.some(k => !shown.includes(k));
+    shown = pick;
+    rows = null;
+    render();
+    // A stat just picked has no numbers yet: read the API now rather than in a minute.
+    if (loaded && added) poll();
+  }
   if (loaded) return;
   loaded = true;
   state = ss.revive(s.session);

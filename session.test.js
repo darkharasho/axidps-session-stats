@@ -6,15 +6,6 @@ const MIN = 60 * 1000;
 const life = (kills, deaths, rank) => ({kills, deaths, rank});
 const T = 1_000_000_000;
 
-test("lifetime_reads_the_api_replies", () => {
-  const l = s.lifetime({wvw_rank: 10000}, [{id: 283, current: 8623867}], [{deaths: 10}, {deaths: 5}, {}]);
-  assert.deepStrictEqual(l, life(8623867, 15, 10000));
-  // The newer schema puts the rank under `wvw`; no progress yet means no entry for 283.
-  assert.deepStrictEqual(s.lifetime({wvw: {rank: 42}}, [], []), life(0, 0, 42));
-  // A reply that failed gives null for its stats only.
-  assert.deepStrictEqual(s.lifetime(null, [{id: 283, current: 7}], null), life(7, null, null));
-});
-
 test("first_read_is_the_baseline", () => {
   const st = s.fromApi(s.empty(), life(500, 100, 10000), T, {});
   const v = s.view(st, T);
@@ -101,4 +92,25 @@ test("revive_tolerates_bad_saved_state", () => {
   let st = s.fromApi(s.empty(), life(500, 100, 10000), T, {});
   st = s.fromFight(st, "kills", 2, T + 1);
   assert.deepStrictEqual(s.revive(JSON.parse(JSON.stringify(st))), st);
+});
+
+test("currencies_can_go_down_in_a_session", () => {
+  let st = s.fromApi(s.empty(), {gold: 50000, karma: 100, kills: 10}, T, {});
+  st = s.fromApi(st, {gold: 30000, karma: 300, kills: 9}, T + MIN, {});
+  const v = s.view(st, T + MIN);
+  assert.deepStrictEqual(v.gold, {session: -20000, lifetime: 30000});
+  assert.deepStrictEqual(v.karma, {session: 200, lifetime: 300});
+  // Counts never go below zero.
+  assert.strictEqual(v.kills.session, 0);
+  // Stats never read stay unknown.
+  assert.deepStrictEqual(v.laurels, {session: null, lifetime: null});
+});
+
+test("revive_keeps_a_saved_state_from_before_the_new_stats", () => {
+  const old = {base: {kills: 500, deaths: 100, rank: 10000}, api: {kills: 510, deaths: 101, rank: 10000},
+    pending: {kills: [T], deaths: []}, updated: T};
+  const st = s.revive(old);
+  assert.strictEqual(st.base.kills, 500);
+  assert.strictEqual(st.api.gold, null);
+  assert.deepStrictEqual(s.view(st, T).kills, {session: 11, lifetime: 511});
 });

@@ -1,18 +1,28 @@
 # Session Stats
 
-An [axidps](https://github.com/darkharasho/axidps) plugin that shows your WvW kills, deaths, KDR and
-rank, each as **this session | lifetime**, and keeps them live while you fight.
+An [axidps](https://github.com/darkharasho/axidps) plugin that shows your WvW, PvP and wallet stats,
+each as **this session | lifetime**, and keeps them live while you fight. You pick which rows show.
 
 ## What it shows
 
-One small window, one stat per row:
+One small window, one stat per row: on the left what changed this session, on the right the
+lifetime number. Out of the box it shows the first four; the rest you turn on in the options.
 
-| Row | Left | Right |
+| Stat | Right column | Read from (API key permission) |
 | --- | --- | --- |
-| Swords | Kills this session | Lifetime kills |
-| Skull | Deaths this session | Lifetime deaths |
-| K/D | Kills per death this session | Lifetime kills per death |
-| Shield | WvW ranks gained this session | Your WvW rank |
+| Kills (WvW) | Lifetime kills | `/v2/account/achievements` (progression) |
+| Deaths | All your characters' deaths | `/v2/characters` (characters) |
+| K/D | Kills per death | worked out from the two above |
+| WvW rank | Your WvW rank | `/v2/account` (account) |
+| WvW objectives captured | Lifetime captures | `/v2/account/achievements` (progression) |
+| Supply spent on repairs | Lifetime supply | `/v2/account/achievements` (progression) |
+| Supply caravans killed | Lifetime caravans | `/v2/account/achievements` (progression) |
+| PvP rank | Your PvP rank, counting rollovers | `/v2/pvp/stats` (pvp) |
+| PvP wins | Lifetime wins | `/v2/pvp/stats` (pvp) |
+| Gold | What's in your wallet | `/v2/account/wallet` (wallet) |
+| Karma, Laurels, Badges of Honor, Skirmish claim tickets, Fractal relics | What's in your wallet | `/v2/account/wallet` (wallet) |
+
+Wallet rows can go below zero this session when you spend more than you earn.
 
 The lifetime numbers come from the GW2 API, read once a minute; the header says when it last
 answered ("Last updated 12s ago"). The API only takes in new kills and deaths every few minutes,
@@ -28,6 +38,9 @@ count everywhere, as the API adds up all your characters' deaths.
 
 ## Options (the cog in the hub)
 
+- **Show …**: one switch per stat. The rows show in the order of the table above (WvW, then PvP,
+  then the wallet). Kills, Deaths, K/D and WvW rank are on to start with, the rest off. A stat you
+  turn on mid-session starts counting from its first read.
 - **Start a new session after 30 min away** (on): when the GW2 API hasn't been read for that long
   (axidps was closed), the next read begins a new session. Turn it off to keep adding up until you
   press Reset.
@@ -35,15 +48,15 @@ count everywhere, as the API adds up all your characters' deaths.
 ## Setup
 
 Save a GW2 API key in the hub (Options → GW2 API key) with the **account**, **progression** and
-**characters** permissions. The window says so if the key is missing or lacks one.
+**characters** permissions, plus **wallet** for the wallet rows and **pvp** for the PvP rows. The
+window says so if the key is missing or lacks one that a row you picked needs.
 
 ## Permissions
 
-- `gw2api`, with the GW2 API permissions `account`, `progression` and `characters`: a short-lived
-  token made from your key (the plugin never sees the key itself). Used to read your WvW rank
-  (`/v2/account`), your kills (`/v2/account/achievements?ids=283`) and your characters' deaths
-  (`/v2/characters?ids=all`), nothing else.
-- Network: `api.guildwars2.com` only, for those three reads.
+- `gw2api`, with the GW2 API permissions `account`, `progression`, `characters`, `wallet` and
+  `pvp`: a short-lived token made from your key (the plugin never sees the key itself). Used only
+  for the reads in the table above, and only those the rows you picked need.
+- Network: `api.guildwars2.com` only, for those reads.
 - `fight`, the live meter feed, read for your own row only: your kills and deaths between API
   reads.
 
@@ -52,5 +65,6 @@ settings.
 
 ## Developing
 
-`node --test` runs the tests of `session.js` (session and lifetime numbers) and `tally.js` (the
-fight feed's running totals).
+`node --test` runs the tests of `catalog.js` (the stats, their API reads and the row picker),
+`session.js` (session and lifetime numbers) and `tally.js` (the fight feed's running totals).
+`node dev/preview.js` writes `dev/preview.html` for a look in a browser (`#all` shows more rows).
