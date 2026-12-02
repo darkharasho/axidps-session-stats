@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <script src="/_sdk/axidps.js"></script>
 <script src="tally.js"></script>
+<script src="session.js"></script>
 <style>
   body { padding: 6px 8px; min-width: calc(190px * var(--text-scale, 1)); box-sizing: border-box; color: var(--text); }
   .head { display: flex; align-items: center; gap: 8px; color: var(--dim); margin-bottom: 4px; }
@@ -17,7 +18,9 @@
   .a { text-align: right; color: var(--title); font-weight: 600; }
   .sep { color: var(--faint); }
   .b { text-align: left; color: var(--text); }
+  .note { color: var(--dim); font-size: 0.85em; margin-top: 4px; max-width: calc(220px * var(--text-scale, 1)); }
 </style>
-<div class="head"><span id="ago">No fights yet</span><button id="reset" title="Start the totals over from zero">Reset</button></div>
+<div class="head"><span id="ago">Waiting for the GW2 API</span><button id="reset" title="Start the session over from here">Reset</button></div>
 <div class="grid" id="grid"></div>
+<div class="note" id="note" hidden></div>
 <script src="stats.js"></script>

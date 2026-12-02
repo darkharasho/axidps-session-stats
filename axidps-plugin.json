@@ -1,17 +1,18 @@
 {
   "id": "darkharasho.session-stats",
   "name": "Session Stats",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": "darkharasho",
   "api": 1,
-  "permissions": ["fight"],
+  "permissions": ["fight", "gw2api"],
+  "gw2api": ["account", "progression", "characters"],
+  "network": ["api.guildwars2.com"],
   "windows": [
     {"id": "stats", "title": "Session Stats", "entry": "stats.html",
-     "description": "your kills, deaths, downs and damage, added up over the session, live",
+     "description": "your WvW kills, deaths, KDR and rank, this session and lifetime, live",
      "icon": "activity", "open": true, "place": "beside-meter",
      "settings": [
-       {"key": "wvw-only", "type": "toggle", "label": "Count WvW fights only", "default": true},
-       {"key": "start-over", "type": "toggle", "label": "Start over after 30 min without a fight", "default": true}
+       {"key": "start-over", "type": "toggle", "label": "Start a new session after 30 min away", "default": true}
      ]}
   ]
 }
