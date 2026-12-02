@@ -41,3 +41,13 @@ counts). Clean build: nothing is copied from the addon.
 ## Calls made by the builder (not discussed)
 - Session boundary is a 30-minute break in counted fights (no axidps start signal exists).
 - Row icons are inline SVG.
+
+## 0.3.0: pick the rows
+- `catalog.js` lists the stats (WvW, PvP, wallet) with their GW2 API read and key permission. Only
+  the list of which stats exist was taken from other session trackers; no code, text or icons.
+- The hub's settings have no list control, so each stat gets a `toggle` setting `show-<key>`;
+  rows show in catalogue order (WvW, PvP, wallet). 15 stats plus "start over" fills the
+  16-setting limit.
+- Each poll reads only what the picked rows need. Wallet stats may go negative this session.
+- Rows are built once per pick and only their text changes after: rebuilding `innerHTML` every
+  second made the icons blink. Icons use the text colour, dimmed, instead of `--accent-hi`.

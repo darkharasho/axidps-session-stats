@@ -1,17 +1,32 @@
 {
   "id": "darkharasho.session-stats",
   "name": "Session Stats",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "darkharasho",
   "api": 1,
   "permissions": ["fight", "gw2api"],
-  "gw2api": ["account", "progression", "characters"],
+  "gw2api": ["account", "progression", "characters", "wallet", "pvp"],
   "network": ["api.guildwars2.com"],
   "windows": [
     {"id": "stats", "title": "Session Stats", "entry": "stats.html",
-     "description": "your WvW kills, deaths, KDR and rank, this session and lifetime, live",
+     "description": "your WvW, PvP and wallet stats, this session and lifetime, live; you pick the rows",
      "icon": "activity", "open": true, "place": "beside-meter",
      "settings": [
+       {"key": "show-kills", "type": "toggle", "label": "Show Kills", "default": true},
+       {"key": "show-deaths", "type": "toggle", "label": "Show Deaths", "default": true},
+       {"key": "show-kdr", "type": "toggle", "label": "Show K/D", "default": true},
+       {"key": "show-rank", "type": "toggle", "label": "Show WvW rank", "default": true},
+       {"key": "show-objectives", "type": "toggle", "label": "Show WvW objectives captured", "default": false},
+       {"key": "show-repairs", "type": "toggle", "label": "Show Supply spent on repairs", "default": false},
+       {"key": "show-dolyaks", "type": "toggle", "label": "Show Supply caravans killed", "default": false},
+       {"key": "show-pvp-rank", "type": "toggle", "label": "Show PvP rank", "default": false},
+       {"key": "show-pvp-wins", "type": "toggle", "label": "Show PvP wins", "default": false},
+       {"key": "show-gold", "type": "toggle", "label": "Show Gold", "default": false},
+       {"key": "show-karma", "type": "toggle", "label": "Show Karma", "default": false},
+       {"key": "show-laurels", "type": "toggle", "label": "Show Laurels", "default": false},
+       {"key": "show-badges", "type": "toggle", "label": "Show Badges of Honor", "default": false},
+       {"key": "show-tickets", "type": "toggle", "label": "Show Skirmish claim tickets", "default": false},
+       {"key": "show-relics", "type": "toggle", "label": "Show Fractal relics", "default": false},
        {"key": "start-over", "type": "toggle", "label": "Start a new session after 30 min away", "default": true}
      ]}
   ]

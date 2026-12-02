@@ -1,13 +1,16 @@
-// Session Stats: your WvW kills, deaths, KDR and rank as "this session | lifetime".
+// Session Stats: each stat as "this session | lifetime".
 // The GW2 API gives the lifetime numbers; kills and deaths from the fight feed count on top of
 // them until the API catches up. Pure, tested with node: in a page it sets `sessionStats`,
 // under node it is the module's export.
 (function (root) {
   "use strict";
 
-  // The stats the fight feed can count live; WvW rank only comes from the API.
+  const catalog = typeof module === "object" && module.exports ? require("./catalog.js") : root.sessionCatalog;
+  // The stats the fight feed can count live; the rest only come from the API.
   const LIVE = ["kills", "deaths"];
-  const KEYS = [...LIVE, "rank"];
+  const READ = catalog.STATS.filter(s => !s.derived);
+  const KEYS = READ.map(s => s.key);
+  const SIGNED = new Set(READ.filter(s => s.signed).map(s => s.key));
   // A live count the API hasn't confirmed by then is dropped (the API lags about 5 minutes).
   const PENDING_MS = 10 * 60 * 1000;
   // A break this long without an API read ends the session.
@@ -37,27 +40,6 @@
 
   function stale(state, now) {
     return state.updated !== null && now - state.updated > GAP_MS;
-  }
-
-  // The lifetime numbers out of the API's replies; a reply that's missing gives null for its stats.
-  // `account` is /v2/account, `achievements` /v2/account/achievements?ids=283, `characters`
-  // /v2/characters?ids=all.
-  function lifetime(account, achievements, characters) {
-    const life = nulls();
-    if (account && typeof account === "object") {
-      const rank = isNum(account.wvw_rank) ? account.wvw_rank
-        : account.wvw && isNum(account.wvw.rank) ? account.wvw.rank : null;
-      life.rank = rank;
-    }
-    if (Array.isArray(achievements)) {
-      const a = achievements.find(x => x && x.id === 283);
-      // Not on the list yet means no progress at all.
-      life.kills = a ? (isNum(a.current) ? a.current : null) : 0;
-    }
-    if (Array.isArray(characters)) {
-      life.deaths = characters.reduce((n, c) => n + (c && isNum(c.deaths) ? c.deaths : 0), 0);
-    }
-    return life;
   }
 
   function dropOld(list, now) {
@@ -103,8 +85,8 @@
     return deaths > 0 ? kills / deaths : kills;
   }
 
-  // What the window shows: `{kills, deaths, kdr, rank}`, each `{session, lifetime}`, with null for
-  // what isn't known yet.
+  // What the window shows: every catalogue stat, each `{session, lifetime}`, with null for what
+  // isn't known yet.
   function view(state, now) {
     const out = {};
     for (const k of KEYS) {
@@ -115,7 +97,8 @@
       }
       const live = LIVE.includes(k) ? dropOld(state.pending[k], now).length : 0;
       const life = api + live;
-      out[k] = {session: Math.max(0, life - state.base[k]), lifetime: life};
+      const d = life - state.base[k];
+      out[k] = {session: SIGNED.has(k) ? d : Math.max(0, d), lifetime: life};
     }
     const {kills, deaths} = out;
     out.kdr = kills.lifetime === null || deaths.lifetime === null
@@ -133,7 +116,7 @@
   }
 
   function validNums(o) {
-    return !!o && typeof o === "object" && KEYS.every(k => o[k] === null || isNum(o[k]));
+    return !!o && typeof o === "object" && KEYS.every(k => o[k] === undefined || o[k] === null || isNum(o[k]));
   }
 
   // A saved state back from settings, or a fresh one if it isn't usable.
@@ -153,7 +136,7 @@
     return s;
   }
 
-  const api = {empty, lifetime, fromApi, fromFight, view, reset, revive, stale, GAP_MS, PENDING_MS};
+  const api = {empty, fromApi, fromFight, view, reset, revive, stale, GAP_MS, PENDING_MS};
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.sessionStats = api;
 })(typeof window === "object" ? window : this);
