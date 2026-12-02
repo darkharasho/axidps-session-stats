@@ -1,0 +1,17 @@
+{
+  "id": "darkharasho.session-stats",
+  "name": "Session Stats",
+  "version": "0.1.0",
+  "author": "darkharasho",
+  "api": 1,
+  "permissions": ["fight"],
+  "windows": [
+    {"id": "stats", "title": "Session Stats", "entry": "stats.html",
+     "description": "your kills, deaths, downs and damage, added up over the session, live",
+     "icon": "activity", "open": true, "place": "beside-meter",
+     "settings": [
+       {"key": "wvw-only", "type": "toggle", "label": "Count WvW fights only", "default": true},
+       {"key": "start-over", "type": "toggle", "label": "Start over after 30 min without a fight", "default": true}
+     ]}
+  ]
+}

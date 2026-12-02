@@ -40,6 +40,17 @@
     return s;
   }
 
+  function sub(a, b) {
+    const s = {};
+    for (const k of [...KEYS, "fights"]) s[k] = Math.max(0, a[k] - b[k]);
+    return s;
+  }
+
+  // What the live fight adds: its numbers less any baseline a Reset took during it.
+  function liveAdds(live) {
+    return live.base ? sub(live.stats, live.base) : live.stats;
+  }
+
   function stale(state, now) {
     return state.updated !== null && now - state.updated > GAP_MS;
   }
@@ -72,19 +83,27 @@
       live = null;
     }
     if (live && !sameFight(live, ended, duration, start)) {
-      committed = add(committed, live.stats);
+      committed = add(committed, liveAdds(live));
       live = null;
     }
     // Keep the first start seen, so later estimates don't drift it away.
     const next = {start: live ? live.start : start, duration, ended, stats: statsOf(row)};
+    if (live && live.base) next.base = live.base;
     return {committed, live: next, updated: opts.now};
   }
 
   function totals(state) {
-    const s = state.live ? add(state.committed, state.live.stats) : {...state.committed};
+    const s = state.live ? add(state.committed, liveAdds(state.live)) : {...state.committed};
     s.kd = s.kills / Math.max(s.deaths, 1);
     s.ratio = s.damage / Math.max(s.taken, 1);
     return s;
+  }
+
+  // Totals back to zero. The fight on now stays known, with what it had so far as a baseline,
+  // so it doesn't come straight back and only what happens from here on counts.
+  function reset(state) {
+    const live = state.live ? {...state.live, base: state.live.stats} : null;
+    return {committed: zero(), live, updated: state.updated};
   }
 
   function validStats(s) {
@@ -96,12 +115,13 @@
     if (!saved || typeof saved !== "object" || !validStats(saved.committed)) return empty();
     const live = saved.live;
     if (live !== null && !(live && typeof live.start === "number" && typeof live.duration === "number"
-      && typeof live.ended === "boolean" && validStats(live.stats))) return empty();
+      && typeof live.ended === "boolean" && validStats(live.stats)
+      && (live.base === undefined || validStats(live.base)))) return empty();
     const updated = typeof saved.updated === "number" ? saved.updated : null;
     return {committed: saved.committed, live, updated};
   }
 
-  const api = {empty, fold, totals, stale, revive, GAP_MS};
+  const api = {empty, fold, totals, stale, revive, reset, GAP_MS};
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.sessionTally = api;
 })(typeof window === "object" ? window : this);

@@ -147,3 +147,18 @@ test("end_that_trims_the_tail_is_same_fight", () => {
   assert.strictEqual(t.totals(s).kills, 3);
   assert.strictEqual(t.totals(s).fights, 1);
 });
+
+test("reset_counts_only_what_comes_after", () => {
+  const T = 1_000_000;
+  let s = t.fold(t.empty(), feed(T - 90_000, T - 80_000, me({kills: 9})), opts(T - 80_000));
+  s = t.fold(s, feed(T, T + 20_000, me({kills: 4, damage: 1000})), opts(T + 20_000));
+  s = t.reset(s);
+  assert.strictEqual(t.totals(s).kills, 0);
+  // The same fight goes on and ends; only the part after the reset counts.
+  s = t.fold(s, feed(T, T + 30_000, me({kills: 6, damage: 1500})), opts(T + 30_000));
+  s = t.fold(s, feed(T, T + 30_000, me({kills: 6, damage: 1500}), {state: "last", t: T + 90_000}), opts(T + 90_000));
+  assert.deepStrictEqual([t.totals(s).kills, t.totals(s).damage, t.totals(s).fights], [2, 500, 0]);
+  s = t.fold(s, feed(T + 200_000, T + 210_000, me({kills: 1})), opts(T + 210_000));
+  assert.deepStrictEqual([t.totals(s).kills, t.totals(s).fights], [3, 1]);
+  assert.deepStrictEqual(t.revive(JSON.parse(JSON.stringify(s))), s);
+});
