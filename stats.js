@@ -88,8 +88,11 @@ function save(now) {
   if (now) doSave(); else saveTimer = setTimeout(doSave, SAVE_MS);
 }
 
+// The API marks account replies cacheable for an hour, and a token lasts an hour too, so without
+// this every read in that hour could get the first one back and the numbers would stand still.
 async function getJson(path, token) {
-  const r = await fetch(API + path + (path.includes("?") ? "&" : "?") + "access_token=" + token);
+  const url = API + path + (path.includes("?") ? "&" : "?") + "access_token=" + token + "&t=" + Date.now();
+  const r = await fetch(url, {cache: "no-store"});
   if (!r.ok) throw Object.assign(new Error(path + ": " + r.status), {status: r.status});
   return r.json();
 }
