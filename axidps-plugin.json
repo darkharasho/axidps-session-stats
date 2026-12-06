@@ -1,10 +1,10 @@
 {
   "id": "darkharasho.session-stats",
   "name": "Session Stats",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "author": "darkharasho",
   "api": 1,
-  "permissions": ["fight", "gw2api"],
+  "permissions": ["fight", "combat", "gw2api"],
   "gw2api": ["account", "progression", "characters", "wallet", "pvp"],
   "network": ["api.guildwars2.com"],
   "windows": [

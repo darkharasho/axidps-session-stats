@@ -33,7 +33,7 @@ window.fight = (kills, deaths) => (H.fight || []).forEach(f => f({state: "fight"
 if (location.hash === "#thumb" || location.hash === "#window") document.documentElement.classList.add(location.hash.slice(1));
 </script>`;
 html = html.replace('<script src="/_sdk/axidps.js"></script>', stub)
-  .replace('src="tally.js"', 'src="../tally.js"').replace('src="catalog.js"', 'src="../catalog.js"').replace('src="session.js"', 'src="../session.js"').replace('src="stats.js"', 'src="../stats.js"');
+  .replace('src="tally.js"', 'src="../tally.js"').replace('src="credit.js"', 'src="../credit.js"').replace('src="catalog.js"', 'src="../catalog.js"').replace('src="session.js"', 'src="../session.js"').replace('src="stats.js"', 'src="../stats.js"');
 html = html.replace("<style>", `<style>:root{--bg:#1b1f27;--raise:#2a303b;--btn:#2a303b;--btn-hi:#363d4a;--line:#3a4150;--text:#d8dde6;--title:#fff;--dim:#8b93a3;--faint:#5a6272;--accent-hi:#5b6b8c;--rs:3px;--bw:1px;--text-scale:1}
   html{background:#14171d} body{background:var(--bg);color:var(--text);font:13px sans-serif;display:inline-block;margin:0}
   html.thumb{width:1280px;height:720px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
