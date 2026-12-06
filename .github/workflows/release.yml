@@ -33,7 +33,7 @@ jobs:
         run: node --test
 
       - name: Zip the plugin
-        run: zip -X -q session-stats.zip axidps-plugin.json README.md LICENSE stats.html stats.js tally.js catalog.js session.js
+        run: zip -X -q session-stats.zip axidps-plugin.json README.md LICENSE stats.html stats.js tally.js credit.js catalog.js session.js
 
       - name: Attach it to the release
         env:
