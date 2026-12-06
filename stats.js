@@ -23,15 +23,18 @@ let wvw = tally.empty(), all = tally.empty();
 let seen = null;  // kills and deaths in the fight feed so far; null until the first update
 
 // Draws the rows for the stats picked; only when the pick changes, so the icons stay put.
+// The game's overlay draws inline SVG as a separate image, where currentColor is black, so the
+// theme's text colour goes into each icon itself (and the rows are drawn again on a theme change).
 function build() {
   rows = {};
   grid.textContent = "";
+  const colour = getComputedStyle(grid).color || "#ccc";
   for (const key of shown) {
     const st = cat.BY_KEY[key];
     const ic = document.createElement("div");
     ic.className = "ic";
     ic.title = st.name;
-    ic.innerHTML = st.icon;
+    ic.innerHTML = st.icon.replace(/currentColor/g, colour);
     const a = document.createElement("div");
     a.className = "a";
     a.title = st.name + " this session";
@@ -177,3 +180,6 @@ render();
 setInterval(poll, POLL_MS);
 // Live counts the API never confirmed drop off after a while; keep the numbers and the clock current.
 setInterval(render, 1000);
+
+// A new theme or text colour: draw the icons again in it, once the page has the new colours.
+axidps.on("look", () => setTimeout(() => { if (rows) { rows = null; render(); } }, 0));
